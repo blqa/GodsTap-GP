@@ -10,6 +10,9 @@ import { alpha, fontStack, getSafeUrl, normalizeTheme, shapeRadius, textOn } fro
 import { isStoredImage } from "@/lib/images";
 import { DAY_NAMES, cleanHours, formatRange, hoursStatus } from "@/lib/hours";
 
+// «11:00 a.m.» nunca se parte en dos renglones (sí puede bajar completo)
+const keepTime = (text) => String(text || "").replace(/ (a\.\s?m\.|p\.\s?m\.)/g, "\u00a0$1");
+
 function Microsite({ name, tagline, mainUrl, links, menu, theme, logo, cover, gallery, hours, onAction, preview = false, hideBrand = false }) {
   const t = normalizeTheme(theme);
   const fg = textOn(t.bg);
@@ -321,7 +324,7 @@ function Microsite({ name, tagline, mainUrl, links, menu, theme, logo, cover, ga
                 type="button"
                 onClick={() => setHoursOpen((v) => !v)}
                 aria-expanded={hoursOpen}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium transition active:scale-[0.98]"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-[1.1rem] px-3 py-1.5 text-[12.5px] font-medium leading-snug transition active:scale-[0.98]"
                 style={{ backgroundColor: alpha(fg, 0.08), border: `1px solid ${alpha(fg, 0.14)}`, color: fg }}
               >
                 <span
@@ -329,7 +332,8 @@ function Microsite({ name, tagline, mainUrl, links, menu, theme, logo, cover, ga
                   style={{ backgroundColor: hoursNow ? (hoursNow.open ? "#22c55e" : "#ef4444") : alpha(fg, 0.35) }}
                   aria-hidden="true"
                 />
-                <span className="truncate">{hoursNow ? hoursNow.text : "Ver horario"}</span>
+                {/* Sin recortar: con letra grande (zoom 200 %) el texto baja de renglón en vez de cortarse */}
+                <span className="min-w-0 break-words">{hoursNow ? keepTime(hoursNow.text) : "Ver horario"}</span>
                 <LinkIcon name={hoursOpen ? "minus" : "plus"} className="h-3.5 w-3.5 shrink-0" />
               </button>
               {hoursOpen && (
@@ -337,12 +341,15 @@ function Microsite({ name, tagline, mainUrl, links, menu, theme, logo, cover, ga
                   {DAY_NAMES.map((dayName, i) => {
                     const isToday = hoursNow?.day === i;
                     return (
-                      <li key={dayName} className="flex justify-between gap-4" style={{ fontWeight: isToday ? 600 : 400, color: isToday ? fg : alpha(fg, 0.72) }}>
+                      <li key={dayName} className="flex flex-wrap justify-between gap-x-4" style={{ fontWeight: isToday ? 600 : 400, color: isToday ? fg : alpha(fg, 0.72) }}>
                         <span>{dayName}</span>
-                        <span className="whitespace-nowrap">{formatRange(schedule[i])}</span>
+                        <span className="ms-auto text-right">{keepTime(formatRange(schedule[i]))}</span>
                       </li>
                     );
                   })}
+                  <li className="pt-1.5 text-[11.5px]" style={{ color: alpha(fg, 0.55) }}>
+                    Horario en hora de Ciudad de México
+                  </li>
                 </ul>
               )}
             </div>
